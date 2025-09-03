@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leuven Housing Crisis: A Public Analysis</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: #f9fafb;
+            color: #6b7c89;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, #4E79A7 0%, #3D6B94 100%);
+            color: white;
+            padding: 60px 20px;
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" patternUnits="userSpaceOnUse" width="100" height="100"><circle cx="20" cy="20" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="80" cy="40" r="0.5" fill="rgba(255,255,255,0.05)"/><circle cx="40" cy="80" r="1.5" fill="rgba(255,255,255,0.08)"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            margin-bottom: 20px;
+            font-weight: 700;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero p {
+            font-size: clamp(1.1rem, 3vw, 1.4rem);
+            opacity: 0.95;
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Crisis Overview Cards */
+        .crisis-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 50px;
+        }
+
+        .crisis-card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(78, 121, 167, 0.08);
+            border: 1px solid rgba(78, 121, 167, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .crisis-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #4E79A7, #5B8DB3);
+        }
+
+        .crisis-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(78, 121, 167, 0.15);
+        }
+
+        .crisis-number {
+            font-size: 3rem;
+            font-weight: 800;
+            color: #4E79A7;
+            display: block;
+            margin: 15px 0;
+            line-height: 1;
+        }
+
+        .crisis-label {
+            color: #6b7c89;
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+
+        .crisis-trend {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            background: rgba(78, 121, 167, 0.1);
+            color: #4E79A7;
+        }
+
+        /* Section Headers */
+        .section {
+            margin: 60px 0;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 700;
+            color: #4E79A7;
+            margin-bottom: 15px;
+        }
+
+        .section-subtitle {
+            color: #6b7c89;
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Analysis Grid */
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+
+        .analysis-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(78, 121, 167, 0.08);
+            border: 1px solid rgba(78, 121, 167, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .analysis-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(78, 121, 167, 0.15);
+        }
+
+        .analysis-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .analysis-title {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #4E79A7;
+            line-height: 1.3;
+        }
+
+        .analysis-subtitle {
+            color: #6b7c89;
+            font-size: 0.9em;
+            margin-top: 4px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            margin: 25px 0;
+            background: #fafbfc;
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        .chart-canvas {
+            position: relative;
+            height: 100%;
+        }
+
+        .insight-box {
+            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #4E79A7;
+        }
+
+        .insight-title {
+            font-weight: 700;
+            color: #4E79A7;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .insight-text {
+            color: #6b7c89;
+            line-height: 1.6;
+        }
+
+        .insight-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 16px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(78, 121, 167, 0.1);
+        }
+
+        .stat-value {
+            font-size: 1.4em;
+            font-weight: 800;
+            color: #4E79A7;
+        }
+
+        .stat-label {
+            color: #6b7c89;
+            font-size: 0.85em;
+            margin-top: 4px;
+            line-height: 1.3;
+        }
+
+        /* Key Findings */
+        .key-findings {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            margin: 50px 0;
+            box-shadow: 0 8px 30px rgba(78, 121, 167, 0.1);
+            border: 1px solid rgba(78, 121, 167, 0.1);
+        }
+
+        .findings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .finding-item {
+            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            border-radius: 12px;
+            padding: 25px;
+            border-left: 5px solid #4E79A7;
+        }
+
+        .finding-title {
+            color: #4E79A7;
+            font-weight: 700;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        .finding-text {
+            color: #6b7c89;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .finding-impact {
+            background: rgba(78, 121, 167, 0.1);
+            border-radius: 8px;
+            padding: 12px;
+            color: #4E79A7;
+            font-size: 0.9em;
+            border-left: 3px solid #4E79A7;
+            font-weight: 600;
+        }
+
+        /* Data Sources */
+        .data-sources {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin: 40px 0;
+            box-shadow: 0 4px 20px rgba(78, 121, 167, 0.08);
+            border: 1px solid rgba(78, 121, 167, 0.1);
+        }
+
+        .source-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .source-item {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 16px;
+            border-left: 4px solid #4E79A7;
+        }
+
+        .source-type {
+            font-weight: 700;
+            color: #4E79A7;
+            margin-bottom: 6px;
+        }
+
+        .source-detail {
+            color: #6b7c89;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+
+        /* Call to Action */
+        .cta-section {
+            background: linear-gradient(135deg, #4E79A7 0%, #3D6B94 100%);
+            color: white;
+            padding: 50px 30px;
+            border-radius: 20px;
+            text-align: center;
+            margin: 50px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .cta-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            opacity: 0.95;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .cta-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .cta-button {
+            padding: 12px 24px;
+            background: white;
+            color: #4E79A7;
+            border: none;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 1rem;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+            background: #f8fafc;
+        }
+
+        /* Intro Section */
+        .intro-section {
+            padding: 40px 0;
+            background-color: #fff;
+            border-bottom: 1px solid #eee;
+        }
+
+        .intro-content {
+            display: flex;
+            gap: 40px;
+            align-items: center;
+        }
+
+        .intro-text {
+            flex: 1;
+        }
+
+        .intro-text p {
+            font-size: clamp(1rem, 2.5vw, 1.2rem);
+            color: #6b7c89;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            max-width: 800px;
+        }
+
+        .intro-text h2 {
+            color: #3D6B94;
+            margin-bottom: 20px;
+            font-size: clamp(1.5rem, 3vw, 2rem);
+            font-weight: 600;
+        }
+
+        .key-facts {
+            display: flex;
+            gap: 30px;
+            margin-top: 30px;
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .fact {
+            text-align: center;
+            flex: 1;
+        }
+
+        .fact-number {
+            display: block;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #3D6B94;
+        }
+
+        .fact-label {
+            color: #6b7c89;
+            font-size: clamp(0.9rem, 2vw, 1rem);
+            margin-top: 5px;
+        }
+
+        .intro-map {
+            flex: 1;
+            transform: scale(0.9);
+            text-align: center;
+        }
+
+        .location-map {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+            border: 1px solid #eee;
+        }
+
+        .map-caption {
+            margin-top: 10px;
+            color: #6b7c89;
+            font-size: clamp(0.9rem, 2vw, 1rem);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero {
+                padding: 40px 20px;
+            }
+            .crisis-overview {
+                grid-template-columns: 1fr;
+            }
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+            .chart-container {
+                height: 300px;
+            }
+            .cta-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            .intro-content {
+                flex-direction: column;
+            }
+            .key-facts {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .fact {
+                padding: 10px 0;
+                border-bottom: 1px solid #eee;
+            }
+            .fact:last-child {
+                border-bottom: none;
+            }
+        }
+
+        /* Smooth scrolling */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #4E79A7;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3D6B94;
+        }
+
+        .housing-section {
+            padding: 60px 0;
+            background-color: #f8f9fa;
+        }
+
+        .housing-content {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .housing-content h2 {
+            color: #4E79A7;
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 15px;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        .housing-content h3 {
+            color: #6b7c89;
+            font-size: 1.1rem;
+            max-width: 1100px;
+            margin: 0 auto 30px auto;
+            text-align: center;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-weight: 400;
+        }
+
+        .tableau-container {
+            width: 100%;
+            margin: 0 auto;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+<div class="hero">
+    <div class="container">
+        <h1>Understanding Leuven's Housing Challenge</h1>
+        <p>A comprehensive look at housing affordability, market trends, and community impact in Belgium's historic university city</p>
+    </div>
+</div>
+
+<div class="intro-section">
+    <div class="container">
+        <div class="intro-content">
+            <div class="intro-text">
+                <h2>Welcome to Leuven</h2>
+                <p>
+                    Located in the heart of Flanders, Belgium, Leuven is a vibrant university city that blends medieval charm with modern innovation. From just 25 kilometers east of Brussels, the city serves as the capital of the province of Flemish Brabant.
+                </p>
+                <p>
+                    At the center of the city's identity is KU Leuven—one of Europe's oldest and most respected universities. With over 100,000 residents and more than 65,000 students, Leuven thrives as an academic and cultural hub. Its unique atmosphere is shaped by centuries of scholarship, innovation, and youthful energy, making it one of Belgium's most vibrant urban centers.
+                </p>
+                <div class="key-facts">
+                    <div class="fact">
+                        <span class="fact-number">25</span>
+                        <span class="fact-label">km from Brussels</span>
+                    </div>
+                    <div class="fact">
+                        <span class="fact-number">100K+</span>
+                        <span class="fact-label">residents</span>
+                    </div>
+                    <div class="fact">
+                        <span class="fact-number">65K+</span>
+                        <span class="fact-label">students</span>
+                    </div>
+                </div>
+            </div>
+            <div class="intro-map">
+                <img src="leuven.jpg" alt="Leuven location in Belgium" class="location-map">
+                <p class="map-caption">Leuven's location in Belgium</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="housing-section">
+    <div class="container">
+        <div class="housing-content">
+            <h2>Housing in Belgium: A Regional Perspective</h2>
+            <h3>Before zooming into Leuven, it is important to understand the broader housing landscape of Belgium, the following visualizations outline the trends based on the district and province level between 2010 and 2023.</h3>
+                <h3>The following charts show how housing market in Belgium differs between apartments and houses across regions and years. As we can see, there was a consistent rise in housing prices in Belgium, while houses remain more expensive and more frequently transacted than apartments throughout the period from 2010 to 2023.</h3>
+            <div class="tableau-container">
+                <div class='tableauPlaceholder' id='viz1749643110870' style='position: relative'><noscript><a href='#'><img alt='仪表板 1 ' src='https:&#47;&#47;public.tableau.com&#47;static&#47;images&#47;Tr&#47;TransactionTrendsandMedianPriceTrendsHuisvsAppartement20102023&#47;1&#47;1_rss.png' style='border: none' /></a></noscript><object class='tableauViz'  style='display:none;'><param name='host_url' value='https%3A%2F%2Fpublic.tableau.com%2F' /> <param name='embed_code_version' value='3' /> <param name='site_root' value='' /><param name='name' value='TransactionTrendsandMedianPriceTrendsHuisvsAppartement20102023&#47;1' /><param name='tabs' value='no' /><param name='toolbar' value='yes' /><param name='static_image' value='https:&#47;&#47;public.tableau.com&#47;static&#47;images&#47;Tr&#47;TransactionTrendsandMedianPriceTrendsHuisvsAppartement20102023&#47;1&#47;1.png' /> <param name='animate_transition' value='yes' /><param name='display_static_image' value='yes' /><param name='display_spinner' value='yes' /><param name='display_overlay' value='yes' /><param name='display_count' value='yes' /><param name='language' value='zh-CN' /></object></div>                <script type='text/javascript'>                    var divElement = document.getElementById('viz1749643110870');                    var vizElement = divElement.getElementsByTagName('object')[0];                    if ( divElement.offsetWidth > 800 ) { vizElement.style.width='1200px';vizElement.style.height='927px';} else if ( divElement.offsetWidth > 500 ) { vizElement.style.width='1200px';vizElement.style.height='927px';} else { vizElement.style.width='100%';vizElement.style.height='777px';}                     var scriptElement = document.createElement('script');                    scriptElement.src = 'https://public.tableau.com/javascripts/api/viz_v1.js';                    vizElement.parentNode.insertBefore(scriptElement, vizElement);                </script>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="housing-section">
+    <div class="container">
+        <div class="housing-content">
+            <h3>The following interactive map also provides the regional differences in housing prices and transaction trends across Belgian provinces from 2010 to 2023. According to the map, the provinces surrounding Brussels, particularly Flemish Brabant and Antwerp, exhibit both higher median house prices and higher transaction volumes, indicating strong housing demand in central Belgium.
+
+            </h3>
+            <div class="tableau-container">
+                <div class='tableauPlaceholder' id='viz1749644583039' style='position: relative'><noscript><a href='#'><img alt='Dashboard 1 ' src='https:&#47;&#47;public.tableau.com&#47;static&#47;images&#47;ma&#47;map_17496429107860&#47;Dashboard1&#47;1_rss.png' style='border: none' /></a></noscript><object class='tableauViz'  style='display:none;'><param name='host_url' value='https%3A%2F%2Fpublic.tableau.com%2F' /> <param name='embed_code_version' value='3' /> <param name='site_root' value='' /><param name='name' value='map_17496429107860&#47;Dashboard1' /><param name='tabs' value='no' /><param name='toolbar' value='yes' /><param name='static_image' value='https:&#47;&#47;public.tableau.com&#47;static&#47;images&#47;ma&#47;map_17496429107860&#47;Dashboard1&#47;1.png' /> <param name='animate_transition' value='yes' /><param name='display_static_image' value='yes' /><param name='display_spinner' value='yes' /><param name='display_overlay' value='yes' /><param name='display_count' value='yes' /><param name='language' value='zh-CN' /><param name='filter' value='publish=yes' /></object></div>                <script type='text/javascript'>                    var divElement = document.getElementById('viz1749644583039');                    var vizElement = divElement.getElementsByTagName('object')[0];                    if ( divElement.offsetWidth > 800 ) { vizElement.style.width='1200px';vizElement.style.height='927px';} else if ( divElement.offsetWidth > 500 ) { vizElement.style.width='1200px';vizElement.style.height='927px';} else { vizElement.style.width='100%';vizElement.style.height='877px';}                     var scriptElement = document.createElement('script');                    scriptElement.src = 'https://public.tableau.com/javascripts/api/viz_v1.js';                    vizElement.parentNode.insertBefore(scriptElement, vizElement);                </script>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="housing-section">
+    <div class="container">
+        <div class="housing-content">
+            <h2>Now, we will take a closer look at Leuven</h2>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Crisis Overview -->
+    <div class="crisis-overview">
+        <div class="crisis-card">
+            <span class="crisis-number">+58.8%</span>
+            <div class="crisis-label">Housing price increase since 2015</div>
+            <div class="crisis-trend">Now €455K median citywide</div>
+        </div>
+        <div class="crisis-card">
+            <span class="crisis-number">21.9%</span>
+            <div class="crisis-label">Households spending >30% income on housing</div>
+            <div class="crisis-trend">Above recommended threshold</div>
+        </div>
+        <div class="crisis-card">
+            <span class="crisis-number">87.3%</span>
+            <div class="crisis-label">City center residents are renters</div>
+            <div class="crisis-trend">University town characteristic</div>
+        </div>
+        <div class="crisis-card">
+            <span class="crisis-number">-53%</span>
+            <div class="crisis-label">Drop in new construction permits</div>
+            <div class="crisis-trend">Supply constraints since 2020</div>
+        </div>
+        <div class="crisis-card">
+            <span class="crisis-number">27%</span>
+            <div class="crisis-label">Employment gap for non-EU residents</div>
+            <div class="crisis-trend">vs Belgian background</div>
+        </div>
+    </div>
+
+    <!-- Housing Market Impact Section -->
+    <div class="section">
+        <div class="section-header">
+            <h2 class="section-title">The Housing Market Reality</h2>
+            <p class="section-subtitle">How price increases and employment gaps affect different groups</p>
+        </div>
+
+        <div class="analysis-grid">
+            <div class="analysis-card">
+                <div class="analysis-header">
+                    <div>
+                        <div class="analysis-title">Employment vs Housing Access</div>
+                        <div class="analysis-subtitle">Why background matters in Leuven's housing market</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="employmentGapChart"></canvas>
+                </div>
+                <div class="insight-box">
+                    <div class="insight-title">The Double Barrier Effect</div>
+                    <div class="insight-text">
+                        Belgian residents enjoy 80.3% employment rates, while EU background residents face 64.6% and non-EU immigrants just 53.1%. This 27 percentage point gap between Belgian and non-EU residents creates a double barrier: lower employment rates limit income, which in turn restricts housing options and perpetuates inequality.
+                    </div>
+                    <div style="font-size: 0.8em; margin-top: 8px; color: #6b7c89;">
+                        <strong>Data source:</strong> Werkzaamheidsgraad naar herkomst 2022, Gemeente-Stadsmonitor 2023
+                    </div>
+                </div>
+            </div>
+
+            <div class="analysis-card">
+                <div class="analysis-header">
+                    <div>
+                        <div class="analysis-title">Housing Market Patterns</div>
+                        <div class="analysis-subtitle">Citywide vs City Center comparison</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="housingPatternsChart"></canvas>
+                </div>
+                <div class="insight-box">
+                    <div class="insight-title">Two Different Housing Markets</div>
+                    <div class="insight-text">
+                        The city center shows extreme rental dependence (87.3%) serving mainly students and temporary residents, while the broader city maintains 64.2% homeownership. However, 21.9% of all households face housing cost burden, spending over 30% of income on housing.
+                    </div>
+                    <div style="font-size: 0.8em; margin-top: 8px; color: #6b7c89;">
+                        <strong>Data source:</strong> Gemeente-Stadsmonitor 2023 - Housing tenure and affordability data
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Market Impact Section -->
+    <div class="section">
+        <div class="section-header">
+            <h2 class="section-title">The Numbers Behind the Crisis</h2>
+            <p class="section-subtitle">How Leuven's housing market evolved and what drives today's challenges</p>
+        </div>
+
+        <div class="analysis-grid">
+            <div class="analysis-card">
+                <div class="analysis-header">
+                    <div>
+                        <div class="analysis-title">Price Evolution Since 2015</div>
+                        <div class="analysis-subtitle">How much housing prices really increased</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="priceHistoryChart"></canvas>
+                </div>
+                <div class="insight-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">€168,500</div>
+                        <div class="stat-label">Price increase since 2015</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">€550K</div>
+                        <div class="stat-label">Detached house median</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">€447K</div>
+                        <div class="stat-label">Terraced house median</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">€274K</div>
+                        <div class="stat-label">Apartment median</div>
+                    </div>
+                </div>
+                <div class="insight-box">
+                    <div class="insight-title">The €168,500 Price Shock</div>
+                    <div class="insight-text">
+                        The median house price jumped from €286,500 in 2015 to €455,000 in 2024 - an increase of €168,500. This 58.8% price growth far exceeds income growth and explains why homeownership dropped from 70.4% to 64.2% in just six years.
+                    </div>
+                    <div style="font-size: 0.8em; margin-top: 8px; color: #6b7c89;">
+                        <strong>Data source:</strong> Statbel housing price statistics 2015-2024
+                    </div>
+                </div>
+            </div>
+
+            <div class="analysis-card">
+                <div class="analysis-header">
+                    <div>
+                        <div class="analysis-title">When Building Stops, Prices Soar</div>
+                        <div class="analysis-subtitle">The supply crunch that's reshaping Leuven</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="supplyDemandChart"></canvas>
+                </div>
+                <div class="insight-box">
+                    <div class="insight-title">Half the Building, Double the Pressure</div>
+                    <div class="insight-text">
+                        New construction permits crashed from 170 in 2020 to just 80 in 2024 - a 53% drop. Meanwhile, prices kept climbing. This creates a perfect storm: fewer new homes entering the market while demand from students and workers remains high. It's basic economics, but with real human costs.
+                    </div>
+                    <div style="font-size: 0.8em; margin-top: 8px; color: #6b7c89;">
+                        <strong>Data source:</strong> Building permit statistics Statbel 2020-2024, price index calculations
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Social Impact Section -->
+    <div class="section">
+        <div class="section-header">
+            <h2 class="section-title">The Social Side of Housing Pressure</h2>
+            <p class="section-subtitle">How housing stress affects community connections and life satisfaction</p>
+        </div>
+
+        <div class="analysis-grid">
+            <div class="analysis-card">
+                <div class="analysis-header">
+                    <div>
+                        <div class="analysis-title">The Satisfaction Paradox</div>
+                        <div class="analysis-subtitle">High satisfaction despite housing pressure</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="satisfactionParadox"></canvas>
+                </div>
+                <div class="insight-box">
+                    <div class="insight-title">Why People Stay Despite High Costs</div>
+                    <div class="insight-text">
+                        Despite 22% of households facing housing cost burden, 85.5% are satisfied with their housing and 90.2% want to stay in Leuven. This suggests the city's quality of life, university atmosphere, and community benefits outweigh financial pressures for many residents.
+                    </div>
+                    <div style="font-size: 0.8em; margin-top: 8px; color: #6b7c89;">
+                        <strong>Data source:</strong> Gemeente-Stadsmonitor 2023 - Resident satisfaction surveys
+                    </div>
+                </div>
+            </div>
+
+            <div class="analysis-card">
+                <div class="analysis-header">
+                    <div>
+                        <div class="analysis-title">Community Integration Challenges</div>
+                        <div class="analysis-subtitle">How housing affects social connections</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="integrationChart"></canvas>
+                </div>
+                <div class="insight-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">57.6%</div>
+                        <div class="stat-label">Non-Belgian residents (city center)</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">28.1%</div>
+                        <div class="stat-label">Gap in neighbor interaction</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">91.7%</div>
+                        <div class="stat-label">Small households (1-2 people)</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">15.4%</div>
+                        <div class="stat-label">May leave Leuven entirely</div>
+                    </div>
+                </div>
+                <div class="insight-box">
+                    <div class="insight-title">Housing Instability Affects Social Bonds</div>
+                    <div class="insight-text">
+                        Belgian residents interact with neighbors 84% of the time vs. 55.9% for non-Belgian residents. Combined with housing pressure, this creates social fragmentation. When people can't afford stable housing, building lasting community connections becomes much harder.
+                    </div>
+                    <div style="font-size: 0.8em; margin-top: 8px; color: #6b7c89;">
+                        <strong>Data source:</strong> Gemeente-Stadsmonitor 2023 - Social cohesion indicators
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quality of Life Trade-offs -->
+    <div class="section">
+        <div class="section-header">
+            <h2 class="section-title" style="text-align:center;">Resident Satisfaction Priority Map – Leuven Housing (2023)</h2>
+            <p class="section-subtitle" style="text-align:center; max-width: 700px; margin: 10px auto 30px; color: #444;">
+                This chart ranks housing indicators by resident satisfaction. Comparing satisfaction levels with coverage highlights which features matter most—and where coverage may fall short.
+            </p>
+        </div>
+        <div style="background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(78,121,167,0.08); padding: 20px 8px; max-width: 700px; margin: 0 auto 40px auto;">
+            <canvas id="priorityChart" height="320"></canvas>
+        </div>
+    </div>
+
+    <!-- Key Findings -->
+    <div class="key-findings">
+        <div class="section-header">
+            <h2 class="section-title">What This Means for Leuven</h2>
+            <p class="section-subtitle">Key insights and implications from the data</p>
+        </div>
+
+        <div class="findings-grid">
+            <div class="finding-item">
+                <div class="finding-title">Employment Discrimination Impact</div>
+                <div class="finding-text">
+                    Non-EU immigrants face both employment barriers (53.1% vs 80.3% employment rate) and housing challenges. This 27 percentage point gap creates a double disadvantage, where lower employment rates limit housing options and perpetuate inequality.
+                </div>
+                <div class="finding-impact">
+                    <strong>Solution needed:</strong> Coordinated employment support and anti-discrimination housing policies.
+                </div>
+            </div>
+
+            <div class="finding-item">
+                <div class="finding-title">The €168,500 Price Barrier</div>
+                <div class="finding-text">
+                    Housing prices rose €168,500 since 2015, representing a 58.8% increase that far exceeds income growth. This price explosion has contributed to the 6.2 percentage point drop in homeownership rates over six years.
+                </div>
+                <div class="finding-impact">
+                    <strong>Solution needed:</strong> Increase affordable housing supply and support first-time buyer programs.
+                </div>
+            </div>
+
+            <div class="finding-item">
+                <div class="finding-title">Supply Shortage Crisis</div>
+                <div class="finding-text">
+                    New construction permits collapsed 53% from 170 to 80 annually while demand remained high. This supply-demand imbalance is the primary driver of price increases and housing scarcity across all income levels.
+                </div>
+                <div class="finding-impact">
+                    <strong>Solution needed:</strong> Streamline building approvals and incentivize affordable housing development.
+                </div>
+            </div>
+
+            <div class="finding-item">
+                <div class="finding-title">Social Fragmentation Risk</div>
+                <div class="finding-text">
+                    Housing pressure creates social division with a 28.1% gap in neighbor interaction between Belgian and non-Belgian residents. Unstable housing prevents community building and social cohesion.
+                </div>
+                <div class="finding-impact">
+                    <strong>Solution needed:</strong> Housing policy must include community integration support and stable tenure options.
+                </div>
+            </div>
+
+            <div class="finding-item">
+                <div class="finding-title">Quality vs Affordability</div>
+                <div class="finding-text">
+                    Leuven's high-quality infrastructure (97.6% internet, 93.6% central heating) and university town benefits create strong satisfaction despite cost burdens. This suggests targeted affordability solutions rather than compromising quality.
+                </div>
+                <div class="finding-impact">
+                    <strong>Solution needed:</strong> Maintain quality while expanding affordable options through smart planning and subsidies.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Call to Action -->
+    <div class="cta-section">
+        <h2 class="cta-title">Understanding Leads to Solutions</h2>
+        <p class="cta-text">
+            By analyzing real data and resident experiences, we can work together toward a Leuven where everyone has access to quality, affordable housing while maintaining the vibrant, diverse community that makes this historic university city special.
+        </p>
+        <div class="cta-buttons">
+            <a href="https://gemeente-stadsmonitor.vlaanderen.be" class="cta-button" target="_blank">
+                View Source Data
+            </a>
+            <button class="cta-button" onclick="shareAnalysis()">
+                Share This Analysis
+            </button>
+            <button class="cta-button" onclick="window.scrollTo(0,0)">
+                Review Analysis
+            </button>
+        </div>
+    </div>
+
+    <!-- Data Sources -->
+    <div class="data-sources">
+        <div class="analysis-header">
+            <div>
+                <div class="analysis-title">Data Sources & Methodology</div>
+                <div class="analysis-subtitle">Transparent, evidence-based analysis for public understanding</div>
+            </div>
+        </div>
+        <div class="source-grid">
+            <div class="source-item">
+                <div class="source-type">Housing Market Data</div>
+                <div class="source-detail">Statbel | provincies.incijfers.be<br>2015-2024 housing prices, transaction volumes</div>
+            </div>
+            <div class="source-item">
+                <div class="source-type">Construction Activity</div>
+                <div class="source-detail">Building permit statistics | Statbel<br>2020-2024 new construction, renovation permits</div>
+            </div>
+            <div class="source-item">
+                <div class="source-type">Resident Survey</div>
+                <div class="source-detail">Gemeente-Stadsmonitor 2023<br>Housing conditions and satisfaction surveys</div>
+            </div>
+            <div class="source-item">
+                <div class="source-type">Employment Data</div>
+                <div class="source-detail">Werkzaamheidsgraad naar herkomst 2022<br>Employment rates by background</div>
+            </div>
+            <div class="source-item">
+                <div class="source-type">Social Integration</div>
+                <div class="source-detail">Gemeente-Stadsmonitor 2023<br>Community relations and neighbor interaction</div>
+            </div>
+            <div class="source-item">
+                <div class="source-type">Housing Quality</div>
+                <div class="source-detail">Gemeente-Stadsmonitor 2023<br>Infrastructure and amenity coverage data</div>
+            </div>
+        </div>
+        <p style="margin-top: 25px; text-align: center; color: #6b7c89; font-size: 0.9em;">
+            <strong>Analysis Period:</strong> 2015-2024 | <strong>Survey Data:</strong> 2008-2023 |
+            <strong>Geographic Scope:</strong> Leuven city & city center | <strong>Completed:</strong> June 2025
+        </p>
+    </div>
+</div>
+
+<script>
+    // Chart common configuration with blue color scheme
+    Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+    Chart.defaults.plugins.legend.position = 'top';
+    Chart.defaults.color = '#6b7c89';
+
+    // Enhanced color palette for improved accessibility
+    const colors = {
+        primary: '#4E79A7',
+        secondary: '#5B8DB3',
+        tertiary: '#6B9BD3',
+        quaternary: '#7BA7D7',
+        accent: '#8BB5DB',
+        light: '#9BC5DF',
+        complementary: '#E15759',
+        warning: '#F28E2B',
+        success: '#59A14F',
+        // High contrast colors for better accessibility
+        green: '#2E8B57',
+        blue: '#4682B4',
+        red: '#DC143C',
+        orange: '#FF8C00',
+        purple: '#800080',
+        teal: '#008080',
+        darkGreen: '#1F5F3F',
+        darkBlue: '#2F5F8F',
+        darkRed: '#A0102A',
+        darkOrange: '#CC7000'
+    };
+
+    // Employment gap chart with reference lines and improved accessibility
+    const ctx1 = document.getElementById('employmentGapChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'bar',
+        data: {
+            labels: ['Belgian Background', 'EU Background', 'Non-EU Background'],
+            datasets: [{
+                label: 'Employment Rate',
+                data: [80.3, 64.6, 53.1],
+                backgroundColor: [colors.green, colors.orange, colors.red], // High contrast colors
+                borderColor: [colors.darkGreen, colors.darkOrange, colors.darkRed],
+                borderWidth: 2,
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Employment Rate by Background (2022)',
+                    font: { size: 16, weight: 'bold' },
+                    color: '#4E79A7',
+                    padding: 20
+                },
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(78, 121, 167, 0.95)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    callbacks: {
+                        label: function(context) {
+                            return `Employment Rate: ${context.parsed.y}%`;
+                        },
+                        afterLabel: function(context) {
+                            if (context.dataIndex === 0) return 'Reference group';
+                            if (context.dataIndex === 1) return `Gap: -${(80.3 - context.parsed.y).toFixed(1)} points`;
+                            if (context.dataIndex === 2) return `Gap: -${(80.3 - context.parsed.y).toFixed(1)} points`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 90,
+                    title: {
+                        display: true,
+                        text: 'Employment Rate (%)',
+                        color: '#4E79A7',
+                        font: { size: 14, weight: 'bold' }
+                    },
+                    ticks: {
+                        callback: function(value) { return value + '%'; },
+                        color: '#6b7c89',
+                        stepSize: 10
+                    },
+                    grid: {
+                        color: 'rgba(78, 121, 167, 0.1)',
+                        drawBorder: false
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Background Group',
+                        color: '#4E79A7',
+                        font: { size: 14, weight: 'bold' }
+                    },
+                    ticks: {
+                        color: '#6b7c89',
+                        maxRotation: 45
+                    },
+                    grid: { display: false }
+                }
+            },
+            // Add reference line at EU average (70%)
+            annotation: {
+                annotations: {
+                    euAverage: {
+                        type: 'line',
+                        yMin: 70,
+                        yMax: 70,
+                        borderColor: '#FF6B35',
+                        borderWidth: 2,
+                        borderDash: [10, 5],
+                        label: {
+                            content: 'EU Average (70%)',
+                            enabled: true,
+                            position: 'end'
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Housing patterns chart with better labeling and reference lines
+    const ctx2 = document.getElementById('housingPatternsChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'bar',
+        data: {
+            labels: ['Citywide\nHomeownership', 'Citywide\nHousing Burden', 'City Center\nHomeownership', 'City Center\nRental Rate'],
+            datasets: [{
+                label: 'Percentage',
+                data: [64.2, 21.9, 12.7, 87.3],
+                backgroundColor: [colors.green, colors.red, colors.blue, colors.orange],
+                borderColor: [colors.darkGreen, colors.darkRed, colors.darkBlue, colors.darkOrange],
+                borderWidth: 2,
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Housing Patterns: Citywide vs City Center (2023)',
+                    font: { size: 16, weight: 'bold' },
+                    color: '#4E79A7',
+                    padding: 20
+                },
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(78, 121, 167, 0.95)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.label.replace('\n', ' ')}: ${context.parsed.y}%`;
+                        },
+                        afterLabel: function(context) {
+                            if (context.dataIndex === 1) return 'Above 30% affordability threshold';
+                            return null;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    title: {
+                        display: true,
+                        text: 'Percentage of Households (%)',
+                        color: '#4E79A7',
+                        font: { size: 14, weight: 'bold' }
+                    },
+                    ticks: {
+                        callback: function(value) { return value + '%'; },
+                        color: '#6b7c89',
+                        stepSize: 20
+                    },
+                    grid: {
+                        color: 'rgba(78, 121, 167, 0.1)',
+                        drawBorder: false
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Housing Indicator',
+                        color: '#4E79A7',
+                        font: { size: 14, weight: 'bold' }
+                    },
+                    ticks: {
+                        color: '#6b7c89',
+                        maxRotation: 0
+                    },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    // Price history chart with inflation reference line
+    const ctx3 = document.getElementById('priceHistoryChart').getContext('2d');
+    new Chart(ctx3, {
+        type: 'line',
+        data: {
+            labels: ['2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024'],
+            datasets: [
+                {
+                    label: 'All Houses (Median Price)',
+                    data: [286500, 295000, 315000, 325000, 350000, 358000, 393250, 425000, 431500, 455000],
+                    borderColor: colors.green,
+                    backgroundColor: 'rgba(46, 139, 87, 0.1)',
+                    borderWidth: 4,
+                    tension: 0.3,
+                    pointRadius: 6,
+                    pointBackgroundColor: colors.green,
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 3,
+                    fill: true
+                },
+                {
+                    label: 'Apartments (Median Price)',
+                    data: [200000, 200000, 205000, 204000, 223126, 230000, 248606, 260000, 270000, 273750],
+                    borderColor: colors.blue,
+                    backgroundColor: 'rgba(70, 130, 180, 0.1)',
+                    borderWidth: 4,
+                    tension: 0.3,
+                    pointRadius: 6,
+                    pointBackgroundColor: colors.blue,
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 3,
+                    fill: true
+                },
+                {
+                    label: 'Inflation-Adjusted 2015 Price',
+                    data: [286500, 291100, 296800, 302600, 308500, 312400, 319200, 329800, 343500, 351200],
+                    borderColor: '#FF6B35',
+                    backgroundColor: 'transparent',
+                    borderWidth: 3,
+                    borderDash: [10, 5],
+                    pointRadius: 4,
+                    pointBackgroundColor: '#FF6B35',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Housing Price Evolution vs Inflation (2015-2024)',
+                    font: { size: 16, weight: 'bold' },
+                    color: '#4E79A7',
+                    padding: 20
+                },
+                legend: {
+                    labels: {
+                        color: '#6b7c89',
+                        usePointStyle: true,
+                        padding: 20,
+                        font: { size: 12 }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(78, 121, 167, 0.95)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.dataset.label}: €${context.parsed.y.toLocaleString()}`;
+                        },
+                        afterBody: function(context) {
+                            if (context[0].label === '2024') {
+                                return ['', 'Real price increase: €103,800 above inflation'];
+                            }
+                            return null;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 480000,
+                    title: {
+                        display: true,
+                        text: 'Median House Price (€)',
+                        color: '#4E79A7',
+                        font: { size: 14, weight: 'bold' }
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return '€' + (value/1000).toFixed(0) + 'K';
+                        },
+                        color: '#6b7c89',
+                        stepSize: 50000
+                    },
+                    grid: {
+                        color: 'rgba(78, 121, 167, 0.1)',
+                        drawBorder: false
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Year',
+                        color: '#4E79A7',
+                        font: { size: 14, weight: 'bold' }
+                    },
+                    ticks: { color: '#6b7c89' },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    // Supply vs demand chart with dual y-axis and clear scaling
+    const ctx4 = document.getElementById('supplyDemandChart').getContext('2d');
+    new Chart(ctx4, {
+        type: 'bar',
+        data: {
+            labels: ['2020', '2021', '2022', '2023', '2024'],
+            datasets: [
+                {
+                    label: 'New Construction Permits (Count)',
+                    data: [170, 166, 118, 108, 80],
+                    backgroundColor: colors.green,
+                    borderColor: colors.darkGreen,
+                    borderWidth: 2,
+                    borderRadius: 8,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Renovation Permits (Count)',
+                    data: [509, 534, 516, 580, 456],
+                    backgroundColor: colors.blue,
+                    borderColor: colors.darkBlue,
+                    borderWidth: 2,
+                    borderRadius: 8,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Price Index (2015=100)',
+                    data: [125, 137, 148, 151, 159],
+                    type: 'line',
+                    borderColor: colors.red,
+                    backgroundColor: 'rgba(220, 20, 60, 0.1)',
+                    borderWidth: 4,
+                    tension: 0.3,
+                    pointRadius: 8,
+                    pointBackgroundColor: colors.red,
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 3,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Supply Shortage vs Price Increases (2020-2024)',
+                    font: { size: 16, weight: 'bold' },
+                    color: '#4E79A7',
+                    padding: 20
+                },
+                legend: {
+                    labels: {
+                        color: '#6b7c89',
+                        usePointStyle: true,
+                        padding: 20,
+                        font: { size: 12 }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(78, 121, 167, 0.95)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    callbacks: {
+                        label: function(context) {
+                            if (context.datasetIndex === 2) {
+                                return `Price Index: ${context.parsed.y} (${((context.parsed.y - 100) * 2.865).toFixed(0)}K€ increase)`;
+                            }
+                            return `${context.dataset.label}: ${context.parsed.y}`;
+                        },
+                        afterBody: function(context) {
+                            if (context[0].label === '2024') {
+                                return ['', 'Construction permits dropped 53%', 'Prices rose 27% above 2015 levels'];
+                            }
+                            return null;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    beginAtZero: true,
+                    max: 600,
+                    title: {
+                        display: true,
+                        text: 'Building Permits (Annual Count)',
+                        color: '#4E79A7',
+                        font: { size: 14, weight: 'bold' }
+                    },
+                    ticks: {
+                        color: '#6b7c89',
+                        stepSize: 100
+                    },
+                    grid: {
+                        color: 'rgba(78, 121, 167, 0.1)',
+                        drawBorder: false
+                    }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    min: 120,
+                    max: 170,
+                    title: {
+                        display: true,
+                        text: 'Price Index (2015=100)',
+                        color: colors.red,
+                        font: { size: 14, weight: 'bold' }
+                    },
+                    ticks: {
+                        color: colors.red,
+                        stepSize: 10
+                    },
+                    grid: { drawOnChartArea: false }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Year',
+                        color: '#4E79A7',
+                        font: { size: 14, weight: 'bold' }
+                    },
+                    ticks: { color: '#6b7c89' },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    // Satisfaction paradox chart with clear labeling
+    const ctx5 = document.getElementById('satisfactionParadox').getContext('2d');
+    new Chart(ctx5, {
+        type: 'doughnut',
+        data: {
+            datasets: [
+                {
+                    label: 'Housing Satisfaction (%)',
+                    data: [85.5, 14.5],
+                    backgroundColor: ['#2E8B57', '#E8E8E8'],
+                    borderColor: ['#1F5F3F', '#D0D0D0'],
+                    borderWidth: 3
+                },
+                {
+                    label: 'Want to Stay (%)',
+                    data: [90.2, 9.8],
+                    backgroundColor: ['#4682B4', '#E8E8E8'],
+                    borderColor: ['#2F5F8F', '#D0D0D0'],
+                    borderWidth: 3
+                },
+                {
+                    label: 'Cost Burdened (%)',
+                    data: [21.9, 78.1],
+                    backgroundColor: ['#DC143C', '#E8E8E8'],
+                    borderColor: ['#A0102A', '#D0D0D0'],
+                    borderWidth: 3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Leuven Paradox: High Satisfaction Despite Financial Strain (2023)',
+                    font: { size: 16, weight: 'bold' },
+                    color: '#4E79A7',
+                    padding: 20
+                },
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: '#6b7c89',
+                        padding: 20,
+                        font: { size: 12 },
+                        generateLabels: function(chart) {
+                            return [
+                                {text: '85.5% Housing Satisfied', fillStyle: '#2E8B57'},
+                                {text: '90.2% Want to Stay', fillStyle: '#4682B4'},
+                                {text: '21.9% Cost Burdened (>30% income)', fillStyle: '#DC143C'}
+                            ];
+                        }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(78, 121, 167, 0.95)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    callbacks: {
+                        label: function(context) {
+                            const labels = ['Housing Satisfaction', 'Want to Stay', 'Cost Burdened'];
+                            const values = [85.5, 90.2, 21.9];
+                            return `${labels[context.datasetIndex]}: ${values[context.datasetIndex]}%`;
+                        },
+                        afterLabel: function(context) {
+                            if (context.datasetIndex === 2 && context.dataIndex === 0) {
+                                return 'Above 30% affordability threshold';
+                            }
+                            return null;
+                        }
+                    }
+                }
+            },
+            cutout: '40%'
+        }
+    });
+
+    // Integration chart with better contrast and reference lines
+    const ctx6 = document.getElementById('integrationChart').getContext('2d');
+    new Chart(ctx6, {
+        type: 'radar',
+        data: {
+            labels: ['Neighbor\nInteraction', 'Community\nEvents', 'Local\nPride', 'Housing\nSatisfaction', 'Want to\nStay', 'Feel\nWelcome'],
+            datasets: [
+                {
+                    label: 'Belgian Background',
+                    data: [84.0, 36.5, 77.6, 85.5, 90.2, 88.0],
+                    borderColor: colors.green,
+                    backgroundColor: 'rgba(46, 139, 87, 0.2)',
+                    borderWidth: 4,
+                    pointRadius: 8,
+                    pointBackgroundColor: colors.green,
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 3
+                },
+                {
+                    label: 'Non-Belgian Background',
+                    data: [55.9, 36.5, 77.6, 85.5, 90.2, 72.0],
+                    borderColor: colors.orange,
+                    backgroundColor: 'rgba(255, 140, 0, 0.2)',
+                    borderWidth: 4,
+                    pointRadius: 8,
+                    pointBackgroundColor: colors.orange,
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Integration Gaps by Background (2023)',
+                    font: { size: 16, weight: 'bold' },
+                    color: '#4E79A7',
+                    padding: 20
+                },
+                legend: {
+                    labels: {
+                        color: '#6b7c89',
+                        usePointStyle: true,
+                        padding: 20,
+                        font: { size: 12 }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(78, 121, 167, 0.95)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.dataset.label}: ${context.parsed.r}%`;
+                        },
+                        afterLabel: function(context) {
+                            if (context.label === 'Neighbor\nInteraction') {
+                                const gap = 84.0 - 55.9;
+                                return `Gap: ${gap.toFixed(1)} percentage points`;
+                            }
+                            return null;
+                        }
+                    }
+                }
+            },
+            scales: {
+                r: {
+                    beginAtZero: true,
+                    max: 100,
+                    min: 0,
+                    ticks: {
+                        callback: function(value) { return value + '%'; },
+                        color: '#6b7c89',
+                        stepSize: 20,
+                        font: { size: 11 }
+                    },
+                    grid: {
+                        color: 'rgba(78, 121, 167, 0.2)',
+                        circular: true
+                    },
+                    angleLines: { color: 'rgba(78, 121, 167, 0.2)' },
+                    pointLabels: {
+                        color: '#4E79A7',
+                        font: { size: 12, weight: 'bold' }
+                    }
+                }
+            }
+        }
+    });
+
+    // Trade-off chart with clear axis labels and units
+    const ctx7 = document.getElementById('priorityChart').getContext('2d');
+    const labels = [
+        "High-Speed Internet",
+        "Central Heating",
+        "Private Outdoor Space",
+        "Housing Satisfaction",
+        "Want to Stay",
+        "Energy Efficient"
+    ];
+    const satisfaction = [95, 92, 89, 85, 88, 78];
+    const coverage = [97.6, 93.6, 92.0, 85.5, 90.2, 72.9];
+    new Chart(ctx7, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Satisfaction (%)',
+                    data: satisfaction,
+                    backgroundColor: 'rgba(70, 130, 180, 0.8)',
+                    borderColor: 'rgba(70, 130, 180, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Coverage (%)',
+                    data: coverage,
+                    backgroundColor: 'rgba(46, 139, 87, 0.7)',
+                    borderColor: 'rgba(46, 139, 87, 1)',
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        font: {
+                            family: 'Inter',
+                            size: 12
+                        }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) {
+                            return ctx.dataset.label + ': ' + ctx.raw + '%';
+                        }
+                    }
+                },
+                title: {
+                    display: true,
+                    text: 'What Residents Value vs. What They Receive',
+                    font: {
+                        size: 15
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    min: 60,
+                    max: 100,
+                    title: {
+                        display: true,
+                        text: 'Percentage (%)',
+                        font: { size: 12 }
+                    },
+                    grid: { color: '#eee' },
+                    ticks: { font: { size: 11 } }
+                },
+                y: {
+                    ticks: {
+                        font: {
+                            size: 12
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Share functionality
+    function shareAnalysis() {
+        if (navigator.share) {
+            navigator.share({
+                title: 'Leuven Housing Crisis: Public Analysis',
+                text: 'Understanding housing challenges in Belgium\'s historic university city through data and resident experiences',
+                url: window.location.href
+            }).catch(console.error);
+        } else {
+            navigator.clipboard.writeText(window.location.href).then(() => {
+                alert('Analysis link copied to clipboard!');
+            }).catch(() => {
+                alert('Please copy this link to share: ' + window.location.href);
+            });
+        }
+    }
+
+    console.log('🏠 Leuven Housing Crisis public analysis loaded successfully');
+    console.log('📊 Evidence-based insights for community understanding');
+</script>
+</body>
+</html>
